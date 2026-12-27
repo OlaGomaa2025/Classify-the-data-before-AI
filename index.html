@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classify the Data</title>
+<style>
+:root{
+  --navy:#1B2F70; --slate:#657BAA; --peri:#A9B9E0; --amber:#F2A52B;
+  --cream:#FAF7F0; --white:#FFFFFF; --red:#D9483B; --green:#32934D;
+  --glass:rgba(255,255,255,.62); --glass-brd:rgba(255,255,255,.85);
+  --font:"Segoe UI",Inter,system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font);color:var(--navy);background:var(--cream);overflow:hidden}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+
+/* ---------- Environment ---------- */
+#app{position:relative;height:100vh;overflow:hidden;overflow:clip;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:
+    radial-gradient(ellipse 60% 50% at 78% 12%, rgba(242,165,43,.28), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 15% 85%, rgba(169,185,224,.55), transparent 70%),
+    linear-gradient(160deg,#cfd8f2 0%,#e7e3f3 38%,#f6efe4 70%,#FAF7F0 100%)}
+.windows{position:absolute;inset:0 0 40% 0;pointer-events:none;opacity:.45;filter:blur(2px);
+  background:
+    linear-gradient(90deg,transparent 0 9%,rgba(255,255,255,.7) 9% 9.6%,transparent 9.6% 33%,rgba(255,255,255,.7) 33% 33.6%,transparent 33.6% 57%,rgba(255,255,255,.7) 57% 57.6%,transparent 57.6% 81%,rgba(255,255,255,.7) 81% 81.6%,transparent 81.6%),
+    linear-gradient(180deg,transparent 0 46%,rgba(255,255,255,.6) 46% 47.5%,transparent 47.5%);
+  -webkit-mask-image:linear-gradient(180deg,#000 30%,transparent);mask-image:linear-gradient(180deg,#000 30%,transparent)}
+.leaf{position:absolute;pointer-events:none;opacity:.9}
+.leaf.tl{top:-20px;left:-24px;width:170px;transform:rotate(-8deg)}
+.leaf.br{bottom:-30px;right:-20px;width:200px;transform:rotate(170deg)}
+.leaf.tr{top:-30px;right:-10px;width:120px;transform:rotate(80deg);opacity:.7}
+.wrap{position:relative;z-index:2;flex:none;width:1060px;display:flex;flex-direction:column;gap:12px;transform-origin:center center}
+
+/* ---------- Header ---------- */
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.title h1{font-size:2.1rem;font-weight:800;letter-spacing:.01em;line-height:1.05}
+.ai-badge{display:inline-block;background:var(--amber);color:var(--navy);border-radius:10px;padding:0 .22em;margin:0 .05em;box-shadow:0 4px 14px rgba(242,165,43,.45)}
+.title p{margin-top:6px;font-size:1rem;color:#33467f;max-width:760px}
+.title .swoosh{display:block;width:190px;height:4px;margin-top:8px;border-radius:4px;background:linear-gradient(90deg,var(--amber),transparent)}
+.tools{display:flex;gap:8px;flex:none}
+.tool{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;font-size:.85rem;font-weight:600;
+  background:var(--glass);border:1px solid var(--glass-brd);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 4px 16px rgba(27,47,112,.12);transition:transform .15s,background .2s}
+.tool:hover{transform:translateY(-1px);background:#fff}
+.tool svg{width:16px;height:16px}
+
+/* Discovery bar */
+.discover{display:flex;align-items:center;gap:12px;padding:9px 16px;border-radius:18px;
+  background:var(--glass);border:1px solid var(--glass-brd);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 6px 20px rgba(27,47,112,.10)}
+.discover .dl{font-size:.82rem;font-weight:800;white-space:nowrap}
+.discover .dl span{color:var(--amber)}
+.chips{display:flex;gap:8px;flex:1;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 5px;border-radius:999px;font-size:.74rem;font-weight:700;color:#9aa6c8;
+  background:#fff;border:1.5px dashed #c9d2ec;transition:all .4s}
+.chip i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#eef1f8;font-style:normal}
+.chip i svg{width:14px;height:14px;opacity:.35;transition:opacity .4s}
+.chip.on{border-style:solid;color:var(--navy)}
+.chip.on i svg{opacity:1}
+.chip.on.red{border-color:var(--red);background:#fbe6e3}
+.chip.on.amber{border-color:var(--amber);background:#fdf1dc}
+.chip.on.blue{border-color:var(--navy);background:#e6ecfb}
+.chip.on.green{border-color:var(--green);background:#e3f2e6}
+.chip.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.6)}to{transform:none}}
+
+/* ---------- Machine ---------- */
+.machine{position:relative;border-radius:34px;padding:18px 18px 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(233,237,250,.75));border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 30px 60px -20px rgba(27,47,112,.35),inset 0 1px 0 #fff,inset 0 -8px 24px rgba(101,123,170,.15);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.machine::before{content:"";position:absolute;inset:-2px;border-radius:36px;pointer-events:none;padding:2px;
+  background:linear-gradient(135deg,rgba(242,165,43,.7),rgba(169,185,224,.4) 40%,rgba(169,185,224,.3) 70%,rgba(242,165,43,.5));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.board{display:grid;grid-template-columns:1fr 250px;gap:16px;padding-bottom:16px}
+
+/* Tree */
+.tree{position:relative;border-radius:24px;padding:20px 18px 18px 20px;background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.9);
+  display:grid;grid-template-columns:200px 196px 1fr;grid-template-rows:auto auto auto auto auto;column-gap:58px;row-gap:16px;align-items:center}
+.tree svg.edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.edge{fill:none;stroke:#c3cce6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:stroke .35s,stroke-width .35s}
+.edge.lit{stroke:var(--amber);stroke-width:4.5;filter:drop-shadow(0 0 4px rgba(242,165,43,.7))}
+.elabel{font:700 11px var(--font);fill:var(--slate);paint-order:stroke;stroke:#f3f5fc;stroke-width:5px;transition:fill .3s}
+.elabel.lit{fill:#b26f06}
+.node{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:16px;background:#fff;border:2px solid #d3daef;text-align:left;
+  box-shadow:0 6px 14px -6px rgba(27,47,112,.25);transition:all .35s;font-weight:800;font-size:.88rem;line-height:1.2;min-height:56px;cursor:default}
+.node .num{flex:none;min-width:28px;height:28px;padding:0 5px;border-radius:999px;display:grid;place-items:center;background:#e9edf8;color:var(--slate);font-size:.76rem;transition:all .35s}
+.node.passed{border-color:var(--navy);cursor:pointer}
+.node.passed .num{background:var(--navy);color:#fff}
+.node.active{border-color:var(--amber);cursor:pointer;box-shadow:0 0 0 4px rgba(242,165,43,.2),0 0 24px rgba(242,165,43,.55)}
+.node.active .num{background:var(--amber);color:var(--navy)}
+.node.active::after{content:"";position:absolute;inset:-6px;border-radius:20px;border:2px solid var(--amber);opacity:0;animation:ring 1.6s ease-out infinite}
+@keyframes ring{0%{opacity:.8;transform:scale(.96)}100%{opacity:0;transform:scale(1.08)}}
+.node.passed:hover,.node.active:hover{transform:translateY(-2px)}
+.stack{display:flex;flex-direction:column;gap:9px}
+.out{position:relative;z-index:1;display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:13px;border:2px solid;font-size:.78rem;line-height:1.2;transition:all .4s;min-height:42px;text-align:left;cursor:default}
+.out svg{flex:none;width:22px;height:22px}
+.out b{display:block;font-size:.66rem;letter-spacing:.07em;text-transform:uppercase}
+.out span{font-weight:600;color:#2c3c70}
+.out.red{background:#fbe6e3;border-color:rgba(217,72,59,.45)} .out.red b{color:var(--red)}
+.out.amber{background:#fdf1dc;border-color:rgba(242,165,43,.55)} .out.amber b{color:#b26f06}
+.out.blue{background:#e6ecfb;border-color:rgba(27,47,112,.35)} .out.blue b{color:var(--navy)}
+.out.green{background:#e3f2e6;border-color:rgba(50,147,77,.45)} .out.green b{color:var(--green)}
+.out.found::before{content:"✓";position:absolute;top:-8px;right:-8px;width:18px;height:18px;border-radius:50%;background:var(--navy);color:#fff;font-size:.65rem;display:grid;place-items:center;font-weight:800}
+.out.hit{transform:scale(1.05);cursor:pointer}
+.out.hit.red{border-color:var(--red);box-shadow:0 0 24px rgba(217,72,59,.45)}
+.out.hit.amber{border-color:var(--amber);box-shadow:0 0 24px rgba(242,165,43,.55)}
+.out.hit.blue{border-color:var(--navy);box-shadow:0 0 24px rgba(101,123,170,.6)}
+.out.hit.green{border-color:var(--green);box-shadow:0 0 24px rgba(50,147,77,.45)}
+.tree.resolved .out:not(.hit){opacity:.45}
+.tree.resolved .node:not(.passed){opacity:.45}
+.packet{position:absolute;z-index:3;width:28px;height:36px;border-radius:7px;background:#fff;border:2px solid var(--amber);padding:6px 5px;
+  box-shadow:0 0 16px rgba(242,165,43,.7),0 6px 12px rgba(27,47,112,.3);transition:left .6s cubic-bezier(.55,.05,.3,1),top .6s cubic-bezier(.55,.05,.3,1);pointer-events:none}
+.packet i{display:block;height:3px;border-radius:2px;background:var(--slate);margin-bottom:4px}
+.pill{position:absolute;z-index:4;right:16px;bottom:14px;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;
+  background:var(--navy);color:#fff;font-size:.82rem;font-weight:700;box-shadow:0 10px 24px rgba(27,47,112,.4);transition:opacity .3s,transform .3s}
+.pill button{background:var(--amber);color:var(--navy);font-weight:800;padding:6px 14px;border-radius:999px;font-size:.8rem}
+.pill.hide{opacity:0;transform:translateY(10px);pointer-events:none}
+
+/* Side panel */
+.side{display:flex;flex-direction:column;gap:10px;border-radius:24px;padding:16px;background:rgba(255,255,255,.7);border:1px solid #fff}
+.side h3{font-size:.78rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.route{list-style:none;display:flex;flex-direction:column;gap:6px;flex:1;overflow:auto}
+.route .empty{font-size:.85rem;color:var(--slate);line-height:1.4}
+.step{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border-radius:12px;background:#fff;border:1.5px solid #dfe5f6;font-size:.8rem;font-weight:700;text-align:left;transition:border-color .2s,transform .15s}
+.step:hover{border-color:var(--amber);transform:translateX(2px)}
+.step .sn{flex:none;min-width:24px;height:22px;padding:0 4px;border-radius:999px;display:grid;place-items:center;background:var(--navy);color:#fff;font-size:.68rem}
+.step .sq{flex:1;line-height:1.2}
+.step .sa{flex:none;padding:2px 8px;border-radius:999px;font-size:.7rem;background:#fdf1dc;color:#b26f06}
+.step.endstep{background:#f6f7fc;cursor:default}
+.step.endstep:hover{transform:none;border-color:#dfe5f6}
+.tip{font-size:.76rem;color:var(--slate);line-height:1.35}
+.sbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sbtn{padding:9px 6px;border-radius:999px;font-size:.82rem;font-weight:800;background:#fff;border:2px solid #c9d2ec;transition:transform .15s,border-color .2s}
+.sbtn:hover{transform:translateY(-1px);border-color:var(--amber)}
+.sbtn:disabled{opacity:.4;cursor:default;transform:none;border-color:#c9d2ec}
+
+.footnote{text-align:center;font-size:.86rem;color:#4b5c92;padding:11px 10px 13px;margin:0 -18px;border-top:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.45);border-radius:0 0 34px 34px}
+
+/* ---------- Pop-up ---------- */
+.modal{position:absolute;inset:0;z-index:10;border-radius:34px;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:rgba(27,47,112,.28);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.modal.on{opacity:1;visibility:visible}
+.mcard{position:relative;width:100%;max-width:580px;border-radius:28px;padding:26px 30px 24px;background:linear-gradient(180deg,#fff,#f4f6fd);
+  border:3px solid rgba(242,165,43,.8);box-shadow:0 0 0 7px rgba(242,165,43,.16),0 0 50px rgba(242,165,43,.35),0 30px 60px -20px rgba(27,47,112,.55);
+  transition:transform .42s cubic-bezier(.5,0,.3,1),opacity .42s}
+.mcard.c-red{border-color:var(--red);box-shadow:0 0 0 7px rgba(217,72,59,.14),0 30px 60px -20px rgba(27,47,112,.55)}
+.mcard.c-blue{border-color:var(--navy);box-shadow:0 0 0 7px rgba(27,47,112,.12),0 30px 60px -20px rgba(27,47,112,.55)}
+.mcard.c-green{border-color:var(--green);box-shadow:0 0 0 7px rgba(50,147,77,.14),0 30px 60px -20px rgba(27,47,112,.55)}
+.minbtn{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:.78rem;font-weight:700;color:var(--slate);background:#eef1f8;transition:background .2s}
+.minbtn:hover{background:#e1e7f6;color:var(--navy)}
+.minbtn svg{width:14px;height:14px}
+.eyebrow{font-size:.74rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:8px}
+.qhead{display:flex;gap:16px;align-items:center;margin-top:4px}
+.qnum{flex:none;width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:var(--amber);color:var(--navy);font-size:1.25rem;font-weight:800;box-shadow:0 6px 16px rgba(242,165,43,.45)}
+.mcard h2{font-size:1.6rem;font-weight:800;line-height:1.2}
+.note{display:flex;gap:8px;align-items:flex-start;padding:9px 12px;border-radius:12px;background:#e6ecfb;color:var(--navy);font-size:.88rem;font-weight:600;margin:0 110px 12px 0;line-height:1.35}
+.note svg{flex:none;width:18px;height:18px;margin-top:1px}
+.hint{display:flex;gap:10px;align-items:flex-start;margin:16px 0 18px;padding:11px 14px;border-radius:14px;background:#f1f4fc;font-size:.92rem;color:#3d4f86;line-height:1.45}
+.hint svg{flex:none;width:20px;height:20px;margin-top:1px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choice{padding:14px 10px;border-radius:999px;font-size:1.12rem;font-weight:800;transition:transform .15s,box-shadow .2s}
+.choice.yes{background:#fff;border:2px solid #c9d2ec;box-shadow:0 4px 12px rgba(27,47,112,.08)}
+.choice.no{background:var(--navy);color:#fff;box-shadow:0 6px 16px rgba(27,47,112,.35)}
+.choice:hover{transform:translateY(-2px)}
+.choice.yes:hover{border-color:var(--amber);box-shadow:0 6px 18px rgba(242,165,43,.35)}
+.mfoot{display:flex;justify-content:space-between;margin-top:14px;font-size:.82rem}
+.link{color:var(--slate);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--navy)}
+.link:disabled{visibility:hidden}
+/* Outcome card */
+.newb{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--amber);color:var(--navy);font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
+.newb.done{background:var(--green);color:#fff}
+.ocard{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:18px;border:2px solid}
+.ocard .oi{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid currentColor}
+.ocard .oi svg{width:32px;height:32px}
+.ocard b{display:block;font-size:1.25rem;font-weight:800;line-height:1.15}
+.ocard p{margin-top:4px;color:#2c3c70;font-size:.95rem;line-height:1.4}
+.ocard.red{background:#fbe6e3;border-color:var(--red);color:var(--red)}
+.ocard.amber{background:#fdf1dc;border-color:var(--amber);color:#b26f06}
+.ocard.blue{background:#e6ecfb;border-color:var(--navy);color:var(--navy)}
+.ocard.green{background:#e3f2e6;border-color:var(--green);color:var(--green)}
+.exh{margin:14px 0 6px;font-size:.74rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--slate)}
+.ex{list-style:none;display:grid;gap:6px;max-height:160px;overflow:auto}
+.ex li{font-size:.86rem;line-height:1.35;padding:7px 10px;border-radius:10px;background:#f1f4fc;color:#3d4f86}
+.ex li b{color:var(--navy)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;font-weight:800;font-size:.92rem;transition:transform .15s}
+.btn.amber{background:var(--amber);color:var(--navy);box-shadow:0 8px 20px rgba(242,165,43,.45)}
+.btn.ghost{background:#fff;border:2px solid #c9d2ec}
+.btn:hover{transform:translateY(-2px)}
+.btn svg{width:16px;height:16px}
+
+/* Intro card */
+.mcard.intro{max-width:640px}
+.mcard.intro h2{font-size:1.65rem;margin-bottom:10px}
+.lead{color:#3d4f86;font-size:.98rem;line-height:1.5;margin-bottom:8px}
+.lead b{color:var(--navy)}
+.types{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}
+.types span{font-size:.75rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#f1f4fc;border:1px solid #dfe5f6;color:var(--navy)}
+.how{list-style:none;display:grid;gap:9px;margin-bottom:18px}
+.how li{display:flex;gap:12px;align-items:center;font-size:.93rem;color:#2c3c70;line-height:1.4}
+.how li i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--amber);color:var(--navy);font-style:normal;font-weight:800;font-size:.85rem}
+.btn.go{background:var(--navy);color:#fff;box-shadow:0 8px 20px rgba(27,47,112,.35);padding:13px 26px;font-size:1rem}
+
+/* ---------- Cover ---------- */
+.cover{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:radial-gradient(ellipse 50% 45% at 50% 40%, rgba(242,165,43,.30), transparent 70%),linear-gradient(160deg,#1B2F70 0%,#2d418a 45%,#657BAA 100%);
+  color:#fff;transition:opacity .6s ease,visibility .6s}
+.cover.hide{opacity:0;visibility:hidden}
+.cover-inner{text-align:center;max-width:660px}
+.cover .kicker{display:inline-block;font-size:.78rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);padding:6px 14px;border:1px solid rgba(242,165,43,.6);border-radius:999px;margin-bottom:18px}
+.cover h1{font-size:clamp(2rem,6vw,3.6rem);font-weight:800;line-height:1.05}
+.cover p{margin:14px auto 0;font-size:clamp(1rem,2vw,1.12rem);color:#dfe6fb;max-width:560px;line-height:1.5}
+.mtree{margin:26px auto 24px;width:220px;height:110px}
+.play{display:inline-flex;align-items:center;gap:12px;padding:16px 40px;border-radius:999px;background:var(--amber);color:var(--navy);font-size:1.2rem;font-weight:800;
+  box-shadow:0 0 0 8px rgba(242,165,43,.22),0 14px 30px rgba(0,0,0,.3);transition:transform .2s;animation:breathe 2.2s ease-in-out infinite}
+.play:hover{transform:scale(1.05)}
+.play svg{width:22px;height:22px}
+@keyframes breathe{50%{box-shadow:0 0 0 14px rgba(242,165,43,.12),0 14px 30px rgba(0,0,0,.3)}}
+.cover small{display:block;margin-top:16px;font-size:.82rem;color:#c4cff0}
+
+/* ---------- Phones ---------- */
+@media (max-width:559px){
+  body{overflow:auto}
+  #app{height:auto;min-height:100vh;padding:20px 10px;justify-content:flex-start}
+  .wrap{width:100%;transform:none!important}
+  header{flex-direction:column}
+  .title h1{font-size:1.5rem}.title p{font-size:.9rem}
+  .tool span{display:none}
+  .discover{flex-direction:column;align-items:flex-start}
+  .chip{font-size:0;gap:0;padding:4px}
+  .machine{padding:12px 10px 0;backdrop-filter:none;-webkit-backdrop-filter:none}.footnote{margin:0 -10px}
+  .board{grid-template-columns:minmax(0,1fr)}
+  .tree{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);column-gap:18px;row-gap:12px;padding:12px}
+  .node{font-size:.64rem;padding:6px;gap:4px;min-height:44px}.node .num{min-width:20px;height:20px;font-size:.58rem}
+  .out{font-size:.58rem;padding:5px;gap:4px}.out svg{width:15px;height:15px}.out b{font-size:.52rem}
+  .pill{left:10px;right:10px;justify-content:space-between}
+  .modal{position:fixed;border-radius:0;padding:12px}
+  .mcard{padding:22px 18px 18px;max-height:96vh;overflow:auto}.mcard h2{font-size:1.25rem}.qnum{width:46px;height:46px;font-size:1rem}
+  .note{margin-right:0;margin-top:26px}
+  .leaf{display:none}
+}
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition-duration:.01s!important} }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="windows" aria-hidden="true"></div>
+  <svg class="leaf tl" viewBox="0 0 200 200" aria-hidden="true"><g fill="#7fa65a"><path d="M20 30 C70 20 110 60 120 110 C80 105 40 80 20 30Z"/><path d="M60 0 C100 10 130 40 130 80 C100 70 70 40 60 0Z" fill="#9cbc6a"/><path d="M0 90 C40 80 80 100 95 140 C55 140 20 125 0 90Z" fill="#c9b54a"/></g><path d="M0 10 Q90 60 150 170" stroke="#5e7d3f" stroke-width="3" fill="none"/></svg>
+  <svg class="leaf tr" viewBox="0 0 200 200" aria-hidden="true"><g fill="#9cbc6a"><path d="M20 30 C70 20 110 60 120 110 C80 105 40 80 20 30Z"/><path d="M0 90 C40 80 80 100 95 140 C55 140 20 125 0 90Z" fill="#c9b54a"/></g></svg>
+  <svg class="leaf br" viewBox="0 0 200 200" aria-hidden="true"><g fill="#6f9a4e"><path d="M20 30 C70 20 110 60 120 110 C80 105 40 80 20 30Z"/><path d="M60 0 C100 10 130 40 130 80 C100 70 70 40 60 0Z" fill="#8fb35f"/><path d="M0 90 C40 80 80 100 95 140 C55 140 20 125 0 90Z" fill="#a8c46e"/></g></svg>
+
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>CLASSIFY THE <span class="ai-badge">DATA</span></h1>
+        <p>Answer each question and follow the logic. Then go back and try a different route to see what to do in every case.</p>
+        <span class="swoosh"></span>
+      </div>
+      <div class="tools">
+        <button class="tool" id="helpBtn" aria-label="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6v.4"/><circle cx="12" cy="17" r=".9" fill="currentColor"/></svg><span>How it works</span></button>
+        <button class="tool" id="muteBtn" aria-pressed="false"></button>
+        <button class="tool" id="resetBtn" aria-label="Reset the activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span>Reset</span></button>
+      </div>
+    </header>
+
+    <div class="discover">
+      <span class="dl">Outcomes explored: <span id="foundN">0</span> of 6</span>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <section class="machine" id="machine">
+      <div class="board">
+        <div class="tree" id="tree">
+          <svg class="edges" id="edges" aria-hidden="true"></svg>
+          <button class="node" data-n="personal" style="grid-row:1;grid-column:1"><span class="num">1</span>Does it contain personal data?</button>
+          <button class="node" data-n="anonymised" style="grid-row:1;grid-column:2"><span class="num">1a</span>Is it fully anonymised?</button>
+          <button class="node" data-n="sensitive" style="grid-row:2;grid-column:2"><span class="num">1b</span>Is it sensitive personal data?</button>
+          <div class="stack" style="grid-row:2;grid-column:3">
+            <button class="out red" data-o="sensitive"><span data-ic="stop"></span><div><b>Sensitive personal data</b><span>Do not share it with AI</span></div></button>
+            <button class="out amber" data-o="anonfirst"><span data-ic="anon"></span><div><b>Do not share it as it is</b><span>Anonymise it first, then start again</span></div></button>
+          </div>
+          <button class="node" data-n="confidential" style="grid-row:3;grid-column:1"><span class="num">2</span>Is it confidential?</button>
+          <button class="out red" data-o="stop" style="grid-row:3;grid-column:3"><span data-ic="stop"></span><div><b>Stop</b><span>Do not share it with AI at this stage</span></div></button>
+          <button class="node" data-n="restricted" style="grid-row:4;grid-column:1"><span class="num">3</span>Is it restricted, for internal use only?</button>
+          <button class="out blue" data-o="ent" style="grid-row:4;grid-column:3"><span data-ic="ent"></span><div><b>Approved enterprise tool only</b><span>Work purpose. No personal or free accounts</span></div></button>
+          <button class="node" data-n="public" style="grid-row:5;grid-column:1"><span class="num">4</span>Is it public?</button>
+          <div class="stack" style="grid-row:5;grid-column:3">
+            <button class="out green" data-o="proceed"><span data-ic="check"></span><div><b>Proceed</b><span>Any AI tool. Review the output</span></div></button>
+            <button class="out amber" data-o="pause"><span data-ic="q"></span><div><b>Not sure? Pause</b><span>Ask your manager or ICTS</span></div></button>
+          </div>
+          <div class="packet" id="packet"><i></i><i style="width:70%"></i><i></i></div>
+          <div class="pill hide" id="pill"><span id="pillTxt"></span><button id="pillBtn">Open</button></div>
+        </div>
+        <aside class="side">
+          <h3>Your route</h3>
+          <ol class="route" id="route"></ol>
+          <p class="tip">Tip: click any step, or any dark box in the tree, to try a different answer from there.</p>
+          <div class="sbtns"><button class="sbtn" id="backBtn">← Back</button><button class="sbtn" id="newBtn">New route</button></div>
+        </aside>
+      </div>
+      <div class="footnote">You remain responsible for anything AI helps you produce. Not knowing is a reason to pause, not to guess.</div>
+
+      <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+        <div class="mcard" id="mcard"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="cover" id="cover">
+    <div class="cover-inner">
+      <span class="kicker">Explore the decision tree · about 3 minutes</span>
+      <h1>Classify the <span class="ai-badge" style="color:#1B2F70">Data</span></h1>
+      <p>There are no wrong answers here. Answer each question, follow the logic, then go back and try another route. Can you find all six outcomes?</p>
+      <svg class="mtree" viewBox="0 0 220 110" aria-hidden="true" fill="none" stroke-linecap="round">
+        <path d="M40 18V92M40 18H120M120 18V48M120 48H180M40 70H180M40 92H180" stroke="rgba(255,255,255,.35)" stroke-width="3"/>
+        <path d="M40 18H120V48H180" stroke="#F2A52B" stroke-width="3.5"/>
+        <rect x="22" y="8" width="36" height="20" rx="7" fill="#F2A52B"/><rect x="104" y="8" width="32" height="20" rx="7" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="1.5"/>
+        <rect x="22" y="60" width="36" height="20" rx="7" fill="rgba(255,255,255,.25)"/><rect x="22" y="82" width="36" height="20" rx="7" fill="rgba(255,255,255,.25)"/>
+        <circle cx="186" cy="48" r="8" fill="#F2A52B"/><circle cx="186" cy="70" r="8" fill="#D9483B"/><circle cx="186" cy="92" r="8" fill="#32934D"/>
+      </svg>
+      <button class="play" id="playBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg>Play</button>
+      <small>Sound on. You can mute it at any time.</small>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+/* ---------- Icons ---------- */
+const I={
+  stop:'<svg viewBox="0 0 24 24"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" fill="#D9483B"/><rect x="6.5" y="10.5" width="11" height="3" rx="1.5" fill="#fff"/></svg>',
+  anon:'<svg viewBox="0 0 24 24" fill="none" stroke="#F2A52B" stroke-width="2.2" stroke-dasharray="3 2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.4-6 8-6s6.8 2 8 6"/></svg>',
+  ent:'<svg viewBox="0 0 24 24"><path d="M12 2l9 3.5v6.5c0 5-3.8 9-9 10-5.2-1-9-5-9-10V5.5L12 2Z" fill="#1B2F70"/><rect x="8" y="11" width="8" height="6.5" rx="1.3" fill="#fff"/><path d="M9.8 11V9.5a2.2 2.2 0 0 1 4.4 0V11" fill="none" stroke="#fff" stroke-width="1.6"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#32934D"/><path d="M7 12.5l3.3 3.3L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  q:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F2A52B"/><path d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8v.6" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.3" fill="#fff"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="#1B2F70" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.2" fill="#1B2F70" stroke="none"/></svg>',
+  min:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>',
+  swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4"/><path d="M3 8h13a5 5 0 0 1 0 10h-3"/></svg>',
+  restart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
+  sound:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>'
+};
+document.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=I[e.dataset.ic]);
+
+/* ---------- Content ---------- */
+const Q={
+  personal:{n:'1',short:'Personal data?',q:'Does it contain personal data about anyone?',
+    hint:"Personal data can identify a person, directly or indirectly. For example: a participant's work email address, the IP addresses in eCampus activity logs, or a spreadsheet of participants' exam results.",
+    yes:'anonymised',no:'confidential'},
+  anonymised:{n:'1a',short:'Fully anonymised?',q:'Has it been fully anonymised, so nobody can be recognised?',
+    hint:'Removing names is not always enough. For example, five feedback comments with names removed, from a cohort of eight, may still identify the writers.',
+    yes:'confidential',no:'sensitive',
+    yesNote:'Data that is fully anonymised no longer identifies anyone. Carry on with question 2, like any other data.'},
+  sensitive:{n:'1b',short:'Sensitive personal data?',q:'Is it sensitive personal data?',
+    hint:'Sensitive personal data needs the highest protection. For example: information about health, ethnic origin, religion, political opinions or sexual orientation.',
+    yes:'o:sensitive',no:'o:anonfirst'},
+  confidential:{n:'2',short:'Confidential?',q:'Is it confidential?',
+    hint:'Confidential information could harm the Centre or others if it was disclosed. For example: a draft contract with a supplier.',
+    yes:'o:stop',no:'restricted'},
+  restricted:{n:'3',short:'Restricted?',q:'Is it restricted, meaning for internal use only?',
+    hint:'Restricted information is meant for colleagues only. For example: the minutes of an internal team meeting.',
+    yes:'o:ent',no:'public'},
+  public:{n:'4',short:'Public?',q:'Is it public?',
+    hint:"Public information is already openly available, or approved for release. For example: the description of a course on the Centre's website.",
+    yes:'o:proceed',no:'o:pause',noTxt:'No or not sure'}
+};
+const OUT={
+  sensitive:{c:'red',ic:'stop',chip:'Sensitive',t:'Do not share it with AI',d:'Sensitive personal data needs the highest protection.',
+    ex:[['Evaluation comments in which a participant mentions a health condition','This needs the highest protection, so do not share it with AI.']]},
+  anonfirst:{c:'amber',ic:'anon',chip:'Not as it is',t:'Do not share it as it is',d:'Anonymise it first, then start again at question 1.',
+    ex:[["A participant's work email address",'It identifies a person directly. Do not share it with AI.'],
+        ['The IP addresses in eCampus activity logs','An IP address can identify a device and its user.'],
+        ["A spreadsheet of participants' exam results",'Remove names and other identifiers first, check that nobody can still be recognised, and then handle it as restricted data.'],
+        ['Five feedback comments with names removed, from a cohort of eight','In a group this small, the comments may still identify the writers. Removing names was not enough.']]},
+  stop:{c:'red',ic:'stop',chip:'Stop',t:'Stop',d:'Do not share it with AI at this stage.',
+    ex:[['A draft contract with a supplier','Disclosure could harm the Centre and the supplier, so do not share it with AI.']]},
+  ent:{c:'blue',ic:'ent',chip:'Enterprise only',t:'Approved enterprise tool only',d:'For an authorised work purpose. Not personal or free accounts.',
+    ex:[['The minutes of an internal team meeting','You can use it with an approved enterprise AI tool for a work purpose, but not with a personal or free account.'],
+        ['Exam results, once fully anonymised','Handle them as restricted data.']]},
+  proceed:{c:'green',ic:'check',chip:'Proceed',t:'Proceed',d:'Any AI tool. Review the output before you use it.',
+    ex:[["The public description of a course on the Centre's website",'You can use it with any AI tool, and you review the output.']]},
+  pause:{c:'amber',ic:'q',chip:'Pause',t:'Not sure? Pause. Think. Protect.',d:'Treat it as confidential, and ask your manager or ICTS what to do.',
+    ex:[['Anything you cannot classify with confidence','Not knowing is a reason to pause, not to guess.']]}
+};
+const ORDER=['sensitive','anonfirst','stop','ent','proceed','pause'];
+const yesTxt=k=>'Yes', noTxt=k=>Q[k].noTxt||'No';
+
+/* ---------- Sound ---------- */
+let ctx=null,muted=false;
+function ac(){ if(!ctx){const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; ctx=new C();} if(ctx.state==='suspended') ctx.resume(); return ctx; }
+function tone(f,dur,type,vol,delay,slide){
+  if(muted) return; const a=ac(); if(!a) return;
+  const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol||.12,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+.05);
+}
+const sfx={
+  click:()=>tone(720,.07,'triangle',.1),
+  open:()=>{tone(520,.12,'sine',.07);tone(780,.18,'sine',.06,.06)},
+  min:()=>tone(700,.3,'sine',.05,0,300),
+  move:()=>tone(300,.45,'sine',.05,0,650),
+  red:()=>{tone(196,.3,'sawtooth',.06);tone(147,.42,'sawtooth',.06,.18)},
+  amber:()=>{tone(587,.16,'triangle',.11);tone(466,.28,'triangle',.11,.19)},
+  blue:()=>{tone(320,.05,'square',.05);tone(640,.12,'triangle',.09,.07);tone(960,.3,'sine',.08,.16)},
+  green:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.35,'sine',.1,i*.1)),
+  found:()=>{tone(1047,.12,'sine',.07,.5);tone(1568,.25,'sine',.06,.6)},
+  all:()=>[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.4,'sine',.09,.6+i*.09)),
+  start:()=>[392,523,659,784].forEach((f,i)=>tone(f,.3,'sine',.11,i*.08)),
+  back:()=>tone(600,.2,'triangle',.07,0,420),
+  reset:()=>tone(820,.3,'sine',.07,0,330)
+};
+const muteBtn=document.getElementById('muteBtn');
+function drawMute(){ muteBtn.innerHTML=(muted?I.mute:I.sound)+'<span>'+(muted?'Sound off':'Sound on')+'</span>'; muteBtn.setAttribute('aria-pressed',muted); muteBtn.setAttribute('aria-label',muted?'Turn sound on':'Mute sound'); }
+muteBtn.onclick=()=>{ muted=!muted; drawMute(); if(!muted) sfx.click(); };
+drawMute();
+
+/* ---------- Elements ---------- */
+const $=s=>document.querySelector(s);
+const tree=$('#tree'), svg=$('#edges'), packet=$('#packet'), modal=$('#modal'), mcard=$('#mcard'), machine=$('#machine'),
+      routeEl=$('#route'), pill=$('#pill'), pillTxt=$('#pillTxt'), chipsEl=$('#chips'), foundN=$('#foundN');
+const nodeEl=k=>tree.querySelector(`[data-n="${k}"]`), outEl=k=>tree.querySelector(`[data-o="${k}"]`);
+const elFor=t=>t.startsWith('o:')?outEl(t.slice(2)):nodeEl(t);
+chipsEl.innerHTML=ORDER.map(k=>`<span class="chip ${OUT[k].c}" data-c="${k}"><i>${I[OUT[k].ic]}</i>${OUT[k].chip}</span>`).join('');
+
+/* ---------- Edges ---------- */
+const EDGES=[
+  {id:'personal-y',f:'personal',t:'anonymised',k:'right',l:'Yes'},
+  {id:'personal-n',f:'personal',t:'confidential',k:'down',l:'No'},
+  {id:'anonymised-y',f:'anonymised',t:'confidential',k:'loop',l:'Yes'},
+  {id:'anonymised-n',f:'anonymised',t:'sensitive',k:'down',l:'No'},
+  {id:'sensitive-y',f:'sensitive',t:'o:sensitive',k:'right',l:'Yes'},
+  {id:'sensitive-n',f:'sensitive',t:'o:anonfirst',k:'right',l:'No'},
+  {id:'confidential-y',f:'confidential',t:'o:stop',k:'right',l:'Yes'},
+  {id:'confidential-n',f:'confidential',t:'restricted',k:'down',l:'No'},
+  {id:'restricted-y',f:'restricted',t:'o:ent',k:'right',l:'Yes'},
+  {id:'restricted-n',f:'restricted',t:'public',k:'down',l:'No'},
+  {id:'public-y',f:'public',t:'o:proceed',k:'right',l:'Yes'},
+  {id:'public-n',f:'public',t:'o:pause',k:'right',l:'No or not sure'}
+];
+function sc(){ const r=machine.getBoundingClientRect(); return (r.width/machine.offsetWidth)||1; }
+function box(el){ const t=tree.getBoundingClientRect(), r=el.getBoundingClientRect(), s=sc();
+  return {x:(r.left-t.left)/s,y:(r.top-t.top)/s,w:r.width/s,h:r.height/s}; }
+function drawEdges(){
+  let h='';
+  EDGES.forEach(e=>{
+    const a=box(nodeEl(e.f)), b=box(elFor(e.t)); let d,lx,ly,anchor='start';
+    if(e.k==='down'){ const x=a.x+30; d=`M${x},${a.y+a.h} V${b.y}`; lx=x+8; ly=(a.y+a.h+b.y)/2+4; }
+    else if(e.k==='loop'){ const sx=a.x, sy=a.y+a.h*.78, gx=a.x-22, ty=b.y-12, tx=b.x+b.w-34;
+      d=`M${sx},${sy} H${gx} V${ty} H${tx} V${b.y}`; lx=gx-6; ly=sy+16; anchor='end'; }
+    else { const ax=a.x+a.w, ay=a.y+a.h/2, bx=b.x, by=b.y+b.h/2, mx=ax+16;
+      d=`M${ax},${ay} H${mx} V${by} H${bx}`;
+      if(Math.abs(by-ay)<4){ lx=ax+8; ly=ay-7; } else { lx=mx+5; ly=by-6; } }
+    h+=`<path class="edge" data-id="${e.id}" d="${d}"/><text class="elabel" data-id="${e.id}" x="${lx}" y="${ly}" text-anchor="${anchor}">${e.l}</text>`;
+  });
+  svg.innerHTML=h; render(true);
+}
+
+/* ---------- State ---------- */
+let path=[], cur='personal', found=new Set(), isOpen=false, busy=false, lastNew=false;
+const target=(k,ans)=>ans?Q[k].yes:Q[k].no;
+
+function render(noAnim){
+  const inPath=new Set(path.map(s=>s.node)), lit=new Set(path.map(s=>s.node+(s.ans?'-y':'-n')));
+  tree.querySelectorAll('.node').forEach(n=>{ const k=n.dataset.n; n.classList.toggle('active',cur===k); n.classList.toggle('passed',inPath.has(k)); });
+  tree.querySelectorAll('.out').forEach(o=>{ const k=o.dataset.o; o.classList.toggle('hit',cur==='o:'+k); o.classList.toggle('found',found.has(k)); });
+  tree.classList.toggle('resolved',cur.startsWith('o:'));
+  svg.querySelectorAll('[data-id]').forEach(p=>p.classList.toggle('lit',lit.has(p.dataset.id)));
+  const b=box(elFor(cur));
+  if(noAnim){ packet.style.transition='none'; requestAnimationFrame(()=>requestAnimationFrame(()=>packet.style.transition='')); }
+  packet.style.left=(b.x-12)+'px'; packet.style.top=(b.y-16)+'px';
+  routeEl.innerHTML = path.length ? path.map((s,i)=>`<li><button class="step" data-i="${i}" title="Try a different answer here"><span class="sn">${Q[s.node].n}</span><span class="sq">${Q[s.node].short}</span><span class="sa">${s.ans?yesTxt(s.node):noTxt(s.node)}</span></button></li>`).join('')
+    + (cur.startsWith('o:')?`<li><div class="step endstep"><span class="sn" style="background:var(--amber);color:var(--navy)">→</span><span class="sq">${OUT[cur.slice(2)].t}</span></div></li>`:'')
+    : '<li class="empty">Answer the first question to start your route.</li>';
+  routeEl.querySelectorAll('.step[data-i]').forEach(b=>b.onclick=()=>changeFrom(+b.dataset.i));
+  $('#backBtn').disabled=!path.length; $('#newBtn').disabled=!path.length;
+  chipsEl.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',found.has(c.dataset.c)));
+  foundN.textContent=found.size;
+  pillTxt.textContent = cur.startsWith('o:') ? 'Your result is ready' : `Question ${Q[cur].n} is waiting`;
+  pill.classList.toggle('hide',isOpen);
+}
+
+/* ---------- Pop-up ---------- */
+function cardOffset(){
+  const s=sc(), c=mcard.getBoundingClientRect(), n=elFor(cur).getBoundingClientRect();
+  return {dx:((n.left+n.width/2)-(c.left+c.width/2))/s, dy:((n.top+n.height/2)-(c.top+c.height/2))/s};
+}
+function openModal(note){
+  const k=cur;
+  mcard.style.transition='none'; mcard.style.transform='';
+  if(k.startsWith('o:')) mcard.innerHTML=outcomeHTML(k.slice(2));
+  else mcard.innerHTML=questionHTML(k,note);
+  mcard.className='mcard'+(k.startsWith('o:')&&OUT[k.slice(2)].c!=='amber'?' c-'+OUT[k.slice(2)].c:'');
+  modal.classList.add('on'); isOpen=true; render();
+  const o=cardOffset();
+  mcard.style.transform=`translate(${o.dx}px,${o.dy}px) scale(.12)`; mcard.style.opacity='0';
+  mcard.offsetWidth;
+  mcard.style.transition=''; mcard.style.transform=''; mcard.style.opacity='1';
+  wireCard(); sfx.open();
+  setTimeout(()=>{ const f=mcard.querySelector('.choice,.btn'); f&&f.focus({preventScroll:true}); },300);
+}
+function minimise(cb){
+  if(!isOpen){ cb&&cb(); return; }
+  const o=cardOffset();
+  mcard.style.transform=`translate(${o.dx}px,${o.dy}px) scale(.12)`; mcard.style.opacity='0';
+  modal.classList.remove('on'); isOpen=false; sfx.min();
+  setTimeout(()=>{ render(); cb&&cb(); },420);
+}
+function questionHTML(k,note){
+  const q=Q[k];
+  return `<button class="minbtn" data-a="min">${I.min} See the tree</button>
+    ${note?`<div class="note">${I.info}<span>${note}</span></div>`:''}
+    <div class="eyebrow">Question ${q.n}</div>
+    <div class="qhead"><div class="qnum">${q.n}</div><h2 id="mTitle">${q.q}</h2></div>
+    <p class="hint">${I.info}<span>${q.hint}</span></p>
+    <div class="choices"><button class="choice yes" data-a="yes">${yesTxt(k)}</button><button class="choice no" data-a="no">${noTxt(k)}</button></div>
+    <div class="mfoot"><button class="link" data-a="back" ${path.length?'':'disabled'}>← Back to the previous question</button><button class="link" data-a="min">Minimise</button></div>`;
+}
+function outcomeHTML(k){
+  const o=OUT[k], last=path[path.length-1], allDone=found.size===6;
+  const other = last ? (last.ans? noTxt(last.node) : yesTxt(last.node)) : '';
+  return `<button class="minbtn" data-a="min">${I.min} See the tree</button>
+    ${allDone&&lastNew?`<div class="newb done">★ All six outcomes explored. Well done!</div>`:lastNew?`<div class="newb">★ New outcome found · ${found.size} of 6</div>`:`<div class="eyebrow">Where this route ends</div>`}
+    <div class="ocard ${o.c}"><div class="oi">${I[o.ic]}</div><div><b id="mTitle">${o.t}</b><p>${o.d}</p></div></div>
+    <div class="exh">Examples that end here</div>
+    <ul class="ex">${o.ex.map(e=>`<li><b>${e[0]}.</b> ${e[1]}</li>`).join('')}</ul>
+    <div class="acts">
+      ${last?`<button class="btn amber" data-a="other">${I.swap} Try “${other}” at question ${Q[last.node].n}</button>`:''}
+      <button class="btn ghost" data-a="new">${I.restart} New route</button>
+      <button class="btn ghost" data-a="min">${I.min} See the tree</button>
+    </div>`;
+}
+function wireCard(){
+  mcard.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.a;
+    if(a==='yes') answer(true); else if(a==='no') answer(false);
+    else if(a==='min') minimise();
+    else if(a==='back') back();
+    else if(a==='other') tryOther();
+    else if(a==='new') newRoute();
+  });
+}
+
+/* ---------- Introduction ---------- */
+function introHTML(){
+  return `<div class="eyebrow">Before you start</div>
+    <h2 id="mTitle">Can this data go into an AI tool?</h2>
+    <p class="lead">Imagine you want to use an AI tool at work, for example to summarise a document, draft an email or analyse a spreadsheet. Before you paste anything in, you need to know <b>what kind of data it is</b>.</p>
+    <p class="lead">The questions in this tree help you classify the data. Each answer leads you to what you can, or can't, do with it.</p>
+    <div class="types"><span>Personal data</span><span>Sensitive personal data</span><span>Confidential</span><span>Restricted</span><span>Public</span></div>
+    <ol class="how">
+      <li><i>1</i><span>Think of some data you work with, or use the examples in each question. Answer <b>Yes</b> or <b>No</b>.</span></li>
+      <li><i>2</i><span>Follow your route through the tree to see where it ends and what to do.</span></li>
+      <li><i>3</i><span>Go back and try different answers. There are no wrong answers. Can you find all six outcomes?</span></li>
+    </ol>
+    <button class="btn go" data-a="go">Start exploring <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>`;
+}
+function showIntro(){
+  if(busy) return;
+  mcard.style.transition='none'; mcard.innerHTML=introHTML(); mcard.className='mcard intro';
+  modal.classList.add('on'); isOpen=true; render();
+  mcard.style.transform='scale(.92)'; mcard.style.opacity='0'; mcard.offsetWidth;
+  mcard.style.transition=''; mcard.style.transform=''; mcard.style.opacity='1'; sfx.open();
+  mcard.querySelector('[data-a=go]').onclick=()=>{ sfx.click(); busy=true; mcard.style.transform='scale(.92)'; mcard.style.opacity='0';
+    setTimeout(()=>{ busy=false; lastNew=false; openModal(); },320); };
+  setTimeout(()=>mcard.querySelector('[data-a=go]').focus({preventScroll:true}),300);
+}
+$('#helpBtn').onclick=showIntro;
+
+/* ---------- Moves ---------- */
+function goTo(t,note){
+  minimise(()=>{
+    cur=t; render(); sfx.move();
+    setTimeout(()=>{
+      if(t.startsWith('o:')){ const k=t.slice(2); lastNew=!found.has(k); found.add(k); render();
+        if(lastNew){ const c=chipsEl.querySelector(`[data-c="${k}"]`); c.classList.remove('pop'); c.offsetWidth; c.classList.add('pop'); }
+        sfx[OUT[k].c](); if(lastNew) (found.size===6?sfx.all:sfx.found)(); }
+      openModal(note); busy=false;
+    },700);
+  });
+}
+function answer(ans){
+  if(busy) return; busy=true; sfx.click();
+  const k=cur; path.push({node:k,ans});
+  goTo(target(k,ans), ans&&Q[k].yesNote ? Q[k].yesNote : '');
+}
+function jumpTo(fn){ // minimise, change state, reopen
+  if(busy) return; busy=true; sfx.back();
+  minimise(()=>{ fn(); render(); setTimeout(()=>{ openModal(); busy=false; },550); });
+}
+function back(){ if(!path.length) return; jumpTo(()=>{ const last=path.pop(); cur=last.node; }); }
+function changeFrom(i){ jumpTo(()=>{ cur=path[i].node; path=path.slice(0,i); }); }
+function newRoute(){ jumpTo(()=>{ path=[]; cur='personal'; }); }
+function tryOther(){
+  if(busy||!path.length) return; busy=true; sfx.click();
+  minimise(()=>{ const last=path.pop(); cur=last.node; render();
+    setTimeout(()=>{ path.push({node:last.node,ans:!last.ans});
+      goTo(target(last.node,!last.ans), !last.ans&&Q[last.node].yesNote?Q[last.node].yesNote:''); },550); });
+}
+tree.querySelectorAll('.node').forEach(n=>n.onclick=()=>{
+  const k=n.dataset.n;
+  if(k===cur){ if(!isOpen&&!busy) openModal(); return; }
+  const i=path.findIndex(s=>s.node===k); if(i>=0) changeFrom(i);
+});
+tree.querySelectorAll('.out').forEach(o=>o.onclick=()=>{ if(cur==='o:'+o.dataset.o&&!isOpen&&!busy){ lastNew=false; openModal(); } });
+$('#pillBtn').onclick=()=>{ if(busy) return; lastNew=false; openModal(); };
+$('#backBtn').onclick=back; $('#newBtn').onclick=newRoute;
+modal.addEventListener('click',e=>{ if(e.target===modal&&!busy) minimise(); });
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&isOpen&&!busy) minimise(); });
+
+/* ---------- Keep the frame from shifting ---------- */
+const appEl=$('#app');
+appEl.addEventListener('scroll',()=>{ if(innerWidth>=560){ appEl.scrollTop=0; appEl.scrollLeft=0; } });
+
+/* ---------- Scale to fit ---------- */
+const wrap=$('.wrap');
+function fit(){
+  if(innerWidth<560) wrap.style.transform='';
+  else { const s=Math.min(innerWidth/1100, innerHeight/(wrap.offsetHeight+36), 1.5); wrap.style.transform='scale('+s.toFixed(3)+')'; }
+  drawEdges();
+}
+addEventListener('resize',fit);
+if(window.ResizeObserver) new ResizeObserver(fit).observe(tree);
+fit();
+
+/* ---------- Start & reset ---------- */
+function fullReset(intro){ path=[]; cur='personal'; found=new Set(); lastNew=false; busy=false;
+  if(isOpen){ modal.classList.remove('on'); isOpen=false; } render(true); setTimeout(intro?showIntro:openModal,350); }
+$('#playBtn').onclick=()=>{ ac(); sfx.start(); $('#cover').classList.add('hide'); fullReset(true); };
+$('#resetBtn').onclick=()=>{ sfx.reset(); fullReset(); };
+})();
+</script>
+</body>
+</html>
